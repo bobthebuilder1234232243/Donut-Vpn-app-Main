@@ -30,7 +30,7 @@ class VPNManager: ObservableObject {
     /// Only ever points at this app's own tunnel configuration. `nil` until a
     /// configuration owned by this identity has been loaded or created, so a
     /// configuration that belongs to another app can never be saved or stopped.
-    private var manager: NEVPNManager?
+    private var manager: NETunnelProviderManager?
     private var loaded: Bool = false
     private var timer: Timer?
             
@@ -502,7 +502,7 @@ class VPNManager: ObservableObject {
             code: 10,
             userInfo: [
                 NSLocalizedDescriptionKey: message,
-                NSLocalizedRecoverySuggestion: message,
+                NSLocalizedRecoverySuggestionErrorKey: message,
             ]
         )
     }
