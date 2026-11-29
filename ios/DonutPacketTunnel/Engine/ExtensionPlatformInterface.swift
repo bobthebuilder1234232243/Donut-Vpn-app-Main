@@ -48,7 +48,7 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
             // the tunnel never comes up. Clamp to the IPv6-safe value instead of
             // letting a stale 9000 default (config_option_repository) kill the start.
             let configuredMTU = options.getMTU()
-            let mtu = (configuredMTU in 1280...1500) ? configuredMTU : 1280
+            let mtu = (1280...1500).contains(configuredMTU) ? configuredMTU : 1280
             if mtu != configuredMTU {
                 NSLog("[DonutVPN] clamping tunnel MTU %d to %d (iOS limit)", configuredMTU, mtu)
             }
