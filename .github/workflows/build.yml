@@ -356,13 +356,13 @@ jobs:
           grep -q "PROVENANCE" lib/bootstrap.dart || (echo "FAIL: provenance banner missing from bootstrap" && exit 1)
           grep -q "ports=17078/17079" lib/bootstrap.dart || (echo "FAIL: provenance port list missing" && exit 1)
           grep -q "PROVENANCE" ios/Runner/AppDelegate.swift || (echo "FAIL: provenance NSLog missing from AppDelegate" && exit 1)
-          grep -q "portFront = 17078" lib/donutcore/core_interface/core_interface_mobile.dart || (echo "FAIL: portFront drifted" && exit 1)
-          grep -q "portBack = 17079" lib/donutcore/core_interface/core_interface_mobile.dart || (echo "FAIL: portBack drifted" && exit 1)
+          grep -q "expectedPortFront = 17078" lib/donutcore/core_interface/core_interface_mobile.dart || (echo "FAIL: portFront drifted" && exit 1)
+          grep -q "expectedPortBack = 17079" lib/donutcore/core_interface/core_interface_mobile.dart || (echo "FAIL: portBack drifted" && exit 1)
           echo "--- provenance string compiled into this artifact ---"
           grep -A2 "PROVENANCE" lib/bootstrap.dart
           grep "PROVENANCE" ios/Runner/AppDelegate.swift
           echo "--- core ports ---"
-          grep "portFront = \|portBack = " lib/donutcore/core_interface/core_interface_mobile.dart
+          grep "expectedPortFront = \|expectedPortBack = " lib/donutcore/core_interface/core_interface_mobile.dart
           echo "OK: provenance markers and port constants are in the tree"
 
       - name: Generate App Icons
