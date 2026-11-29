@@ -491,6 +491,32 @@ jobs:
           test -d build/ios/iphoneos/Runner.app || (echo "FAIL: Runner.app not built" && exit 1)
           echo "OK: build/ios/iphoneos/Runner.app exists"
 
+      - name: Embed iOS Entitlements (ad-hoc sign)
+        if: contains(matrix.target, 'ios')
+        run: |
+          set -euo pipefail
+          APP="build/ios/iphoneos/Runner.app"
+          APPEX=$(find "$APP/PlugIns" -name "*.appex" | head -n 1)
+          test -n "$APPEX" || (echo "FAIL: no .appex under $APP/PlugIns" && exit 1)
+
+          # --no-codesign leaves the embedded frameworks/libs unsigned, and a bundle
+          # cannot be sealed while its nested code is not, so ad-hoc sign the tree
+          # first; the two codesign calls below then re-seal app and appex with
+          # their entitlements.
+          codesign --force --deep --sign - --timestamp=none "$APP"
+
+          # Sign the extension first with its entitlements
+          codesign --force --sign - --entitlements ios/DonutPacketTunnel/DonutPacketTunnel.entitlements --timestamp=none "$APPEX"
+
+          # Sign the app with its entitlements
+          codesign --force --sign - --entitlements ios/Runner/Runner.entitlements --timestamp=none "$APP"
+
+          # Verify entitlements are baked in
+          codesign -d --entitlements - "$APP" | grep -q "com.apple.developer.networking.networkextension" || (echo "FAIL: networkextension entitlement missing" && exit 1)
+          codesign -d --entitlements - "$APPEX" | grep -q "com.apple.developer.networking.networkextension" || (echo "FAIL: appex networkextension entitlement missing" && exit 1)
+
+          echo "OK: VPN + App Group entitlements embedded via ad-hoc signature"
+
       - name: Verify Packaged App Icon
         if: contains(matrix.target, 'ios')
         run: |

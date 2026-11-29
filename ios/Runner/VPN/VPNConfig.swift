@@ -17,8 +17,11 @@ class VPNConfig: ObservableObject {
     @Stored(key: "VPN.ActiveProfileName")
     var activeProfileName: String = ""
     
-    @Stored(key: "VPN.GrpcServiceModePort")
-    var grpcServiceModePort: Int = 17079
+    /// Deliberately NOT persisted. `CorePorts.serviceMode` owns this value and the
+    /// packet tunnel receives it through `startVPNTunnel(options:)`; a number left
+    /// in UserDefaults by an older build would be a second source of truth and can
+    /// point Dart at a port the core never binds.
+    var grpcServiceModePort: Int = CorePorts.serviceMode
     
     @Stored(key: "VPN.workingDir")
     var workingDir: String = ""

@@ -14,6 +14,7 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.lifecycleScope
 import com.donutvpn.app.bg.ServiceConnection
 import com.donutvpn.app.bg.ServiceNotification
+import com.donutvpn.app.bg.VPNService
 import com.donutvpn.app.constant.Alert
 import com.donutvpn.app.constant.ServiceMode
 import com.donutvpn.app.constant.Status
@@ -69,6 +70,9 @@ class MainActivity : FlutterFragmentActivity(), ServiceConnection.Callback {
 
     private fun startService0() {
         lifecycleScope.launch(Dispatchers.IO) {
+            // Android allows one VpnService tunnel per app: drop anything a
+            // previous session left open before the core establishes a new one.
+            VPNService.cleanup()
             if (Settings.rebuildServiceMode()) {
                 connection.reconnect()
             }
@@ -132,8 +136,18 @@ class MainActivity : FlutterFragmentActivity(), ServiceConnection.Callback {
 
 
 
+    override fun onPause() {
+        super.onPause()
+        // Leaving the foreground: release a tunnel orphaned by a dead session.
+        // cleanup() only touches a stopped instance, so a live background VPN is
+        // left running.
+        VPNService.cleanup()
+    }
+
     override fun onDestroy() {
         connection.disconnect()
+        // Releases a tunnel orphaned by a dead session; a live VPN is untouched.
+        VPNService.cleanup()
         super.onDestroy()
     }
 

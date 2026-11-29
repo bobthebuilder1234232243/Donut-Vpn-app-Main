@@ -15,6 +15,9 @@ import Sentry
         let buildNumber = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
         NSLog("[DonutVPN] PROVENANCE v%@+%@ ports=17078/17079 ownership-guard=ON icon-root-fix=ON profile-idempotent=ON",
               shortVersion, buildNumber)
+        // CorePorts owns the grpc ports. A value persisted by an older build would
+        // be a second source of truth, so drop it before anything reads it.
+        UserDefaults.standard.removeObject(forKey: "VPN.GrpcServiceModePort")
         setupFileManager()
         registerHandlers()
         GeneratedPluginRegistrant.register(with: self)

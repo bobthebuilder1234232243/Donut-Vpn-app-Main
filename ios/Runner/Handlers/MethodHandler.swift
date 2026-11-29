@@ -34,6 +34,10 @@ public class MethodHandler: NSObject, FlutterPlugin {
         }
         
         switch call.method {
+        case "grpc_ports":
+            // Single source of truth for the ports Dart must dial. Dart logs any
+            // disagreement and dials these values instead of its own defaults.
+            result(["host": CorePorts.host, "front": CorePorts.front, "back": CorePorts.serviceMode])
         case "get_grpc_server_public_key":
             result("")
         case "add_grpc_client_public_key":
@@ -75,15 +79,15 @@ public class MethodHandler: NSObject, FlutterPlugin {
                     let baseDir = (args["baseDir"] as? String) ?? FilePath.sharedDirectory.path
                     let workingDir = (args["workingDir"] as? String) ?? FilePath.workingDirectory.path
                     let tempDir = (args["tempDir"] as? String) ?? FilePath.cacheDirectory.path
-                    // FORCE port 17078. The Dart-supplied value is ignored on purpose:
-                    // passing 0 (or anything else) lets the kernel pick an ephemeral
-                    // port, which is what produced "UNAVAILABLE ... port = 515xx" on
-                    // device while Dart kept dialling 17078.
-                    let grpcPort = 17078
+                    // CorePorts.front is the only place this port is defined.
+                    // Anything else (0, a persisted value) lets the kernel pick an
+                    // ephemeral port, which is what produced "UNAVAILABLE ... port
+                    // = 515xx" on device while Dart kept dialling 17078.
+                    let grpcPort = CorePorts.front
                     if let requestedPort = args["grpcPort"] as? Int, requestedPort != grpcPort {
-                        NSLog("[DonutVPN] ignoring requested grpc port %ld, forcing 17078", requestedPort)
+                        NSLog("[DonutVPN] ignoring requested grpc port %ld, forcing %ld", requestedPort, grpcPort)
                     }
-                    NSLog("[DonutVPN] grpc port forced=%ld resolved=127.0.0.1:%ld", grpcPort, grpcPort)
+                    NSLog("[DonutVPN] grpc port forced=%ld resolved=%@", grpcPort, CorePorts.address(grpcPort))
 
                     NSLog("[DonutVPN] starting core with dir: %@ (working: %@, temp: %@, listen: 127.0.0.1:%ld)",
                           baseDir, workingDir, tempDir, grpcPort)
@@ -132,7 +136,7 @@ public class MethodHandler: NSObject, FlutterPlugin {
                     opts.basePath = baseDir
                     opts.workingDir = workingDir
                     opts.tempDir = tempDir
-                    opts.listen = "127.0.0.1:\(grpcPort)"
+                    opts.listen = CorePorts.address(grpcPort)
                     opts.secret = ""
                     opts.debug = false
                     opts.mode = 4
@@ -165,7 +169,9 @@ public class MethodHandler: NSObject, FlutterPlugin {
                         result(FlutterError(code: "SETUP", message: error.localizedDescription, details: nil))
                         return
                     }
-                    result(true)
+                    // Report the port the core is verified to be listening on so
+                    // Dart can assert it dials the same one.
+                    result(["host": CorePorts.host, "grpcPort": grpcPort, "bound": true])
                 }
         case "start":
             Task {
@@ -178,9 +184,15 @@ public class MethodHandler: NSObject, FlutterPlugin {
                     await mainResult(FlutterError(code: "INVALID_ARGS", message: nil, details: nil))
                     return
                 }
+                // The tunnel appex binds CorePorts.serviceMode; never forward a
+                // value that disagrees with it.
+                let serviceModePort = CorePorts.serviceMode
+                if grpcPort != serviceModePort {
+                    NSLog("[DonutVPN] ignoring requested service-mode port %ld, using %ld", grpcPort, serviceModePort)
+                }
                 VPNConfig.shared.activeConfigPath = path
                 VPNConfig.shared.activeProfileName = name
-                VPNConfig.shared.grpcServiceModePort=grpcPort
+                VPNConfig.shared.grpcServiceModePort=serviceModePort
                 
                 var error: NSError?
                 //let configstr=MobileBuildConfig(path,&error) as String
@@ -190,12 +202,12 @@ public class MethodHandler: NSObject, FlutterPlugin {
                 }
                 do {
                     try await VPNManager.shared.setup()
-                    try await VPNManager.shared.connect(with: path, grpcServiceModePort: grpcPort, disableMemoryLimit: VPNConfig.shared.disableMemoryLimit)
+                    try await VPNManager.shared.connect(with: path, grpcServiceModePort: serviceModePort, disableMemoryLimit: VPNConfig.shared.disableMemoryLimit)
                 } catch {
                     await mainResult(FlutterError(code: "SETUP_CONNECTION", message: error.localizedDescription, details: nil))
                     return
                 }
-                await mainResult(true)
+                await mainResult(["host": CorePorts.host, "grpcPort": serviceModePort])
             }
 //        case "restart":
 //            Task { [unowned self] in

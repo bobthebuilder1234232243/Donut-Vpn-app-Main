@@ -42,6 +42,7 @@ import com.donutvpn.app.constant.Bugs
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -111,7 +112,15 @@ class BoxService(
 
     var fileDescriptor: ParcelFileDescriptor? = null
 
+    /** True when no session owns the tunnel; the VpnService may then be released. */
+    val isStopped: Boolean get() = status.value == Status.Stopped
+
     private val status = MutableLiveData(Status.Stopped)
+    /** Teardown in flight: a start must wait for it before touching the tunnel. */
+    private var stopJob: Job? = null
+    private var startJob: Job? = null
+    /** A start arrived while a stop was unwinding, so do not stopSelf() under it. */
+    private var startRequested = false
     private val binder = ServiceBinder(status)
     private val notification = ServiceNotification(status, service)
 //    private var boxService: BoxService? = null
@@ -215,11 +224,9 @@ class BoxService(
         notification.close()
         status.postValue(Status.Starting)
 
-        val pfd = fileDescriptor
-        if (pfd != null) {
-            pfd.close()
-            fileDescriptor = null
-        }
+        // Closes both the session fd and the descriptor tracked by VPNService, so
+        // the restarted core establishes a fresh interface.
+        closeTunnel()
         
 //        boxService?.apply {
 //            runCatching {
@@ -261,50 +268,81 @@ class BoxService(
     }
 
     private fun stopService() {
-        if (status.value == Status.Stopped) return
+        // Never return early on status == Stopped: a failed start leaves the
+        // status Stopped while the VpnService (tun fd) and the Go core are still
+        // alive, and skipping the teardown is what made reconnects fail.
+        if (stopJob?.isActive == true) return
         status.value = Status.Stopping
-        if (receiverRegistered) {
-            service.unregisterReceiver(receiver)
-            receiverRegistered = false
-        }
-        notification.close()
-        GlobalScope.launch(Dispatchers.IO) {
-            val pfd = fileDescriptor
-            if (pfd != null) {
-                pfd.close()
-                fileDescriptor = null
-            }
-//            commandServer?.setService(null)
-//            boxService?.apply {
-//                runCatching {
-//                    close()
-//                }.onFailure {
-//                    writeLog("service: error when closing: $it")
-//                }
-//                //Seq.destroyRef(refnum)
-//            }
 
-//            boxService = null
-//            Libbox.registerLocalDNSTransport(null)
-            DefaultNetworkMonitor.stop()
-
-//            commandServer?.apply {
-//                close()
-//                Seq.destroyRef(refnum)
-//            }
-//            commandServer = null
-            Settings.startedByUser = false
-            withContext(Dispatchers.Main) {
-                Mobile.close(4L)
-                status.value = Status.Stopped
-                service.stopSelf()
+        // One fail-safe block: a throw before stopSelf() used to leave the status
+        // stuck on Stopping. onStartCommand then dropped every later connect, so
+        // the tun fd, the core on 17079 and this instance all stayed alive and
+        // the UI kept reporting createService.
+        stopJob = GlobalScope.launch(Dispatchers.IO) {
+            try {
+                if (receiverRegistered) {
+                    runCatching { service.unregisterReceiver(receiver) }
+                    receiverRegistered = false
+                }
+                runCatching { notification.close() }
+                teardownSession()
+            } catch (t: Throwable) {
+                Log.e(TAG, "service teardown failed", t)
+            } finally {
+                withContext(Dispatchers.Main) {
+                    status.value = Status.Stopped
+                    stopServiceInstance()
+                }
+                runCatching { notification.close() }
             }
-            notification.close()
         }
+    }
+
+    /**
+     * Releases everything the session owns: the tun fd (closing it is what frees
+     * the OS tunnel interface), the Go core and its gRPC server on 17079.
+     */
+    private suspend fun teardownSession() {
+        // Close the tun fd first: the descriptor, not the status flag, is what
+        // keeps the old OS tunnel alive and blocks the next establish().
+        closeTunnel()
+        DefaultNetworkMonitor.stop()
+        Settings.startedByUser = false
+        stopCore()
+    }
+
+    /** Closes the tun fd held by this session; VpnService releases the interface. */
+    private fun closeTunnel() {
+        fileDescriptor = null
+        (service as? VPNService)?.closeTunnel()
+    }
+
+    /** Stops the Go core. A throw must never abort the teardown (it did before). */
+    private suspend fun stopCore() {
+        withContext(Dispatchers.Main) {
+            runCatching { Mobile.close(4L) }
+                .onFailure { Log.w(TAG, "Mobile.close failed", it) }
+        }
+    }
+
+    /** Stops the Android service, keeping the ProxyService mode working too. */
+    private fun stopServiceInstance() {
+        // A start that arrived while this stop was unwinding already owns the
+        // service (onStartCommand joins the stop first): destroying it here would
+        // make that start establish on a dead VpnService and fail createService.
+        if (startRequested) {
+            startRequested = false
+            return
+        }
+        if (service is VPNService) service.releaseTunnel() else service.stopSelf()
     }
 
     private suspend fun stopAndAlert(type: Alert, message: String? = null) {
         Settings.startedByUser = false
+        // The failure can happen after establish(): release the tunnel and the
+        // core, otherwise every later connect dies with CREATE_SERVICE.
+        closeTunnel()
+        stopCore()
         withContext(Dispatchers.Main) {
             if (receiverRegistered) {
                 service.unregisterReceiver(receiver)
@@ -321,7 +359,14 @@ class BoxService(
     @OptIn(DelicateCoroutinesApi::class)
     @Suppress("SameReturnValue")
     internal fun onStartCommand(): Int {
-        if (status.value != Status.Stopped) return Service.START_NOT_STICKY
+        // A live session already owns the tunnel.
+        if (status.value == Status.Starting || status.value == Status.Started) {
+            return Service.START_NOT_STICKY
+        }
+        if (startJob?.isActive == true) return Service.START_NOT_STICKY
+        // The previous session may still be releasing the tun fd and the core on
+        // 17079. Flag this start so that teardown does not stopSelf() under it.
+        if (status.value == Status.Stopping) startRequested = true
         status.value = Status.Starting
 
         if (!receiverRegistered) {
@@ -334,16 +379,22 @@ class BoxService(
             receiverRegistered = true
         }
 
-        GlobalScope.launch(Dispatchers.IO) {
-            Settings.startedByUser = true
-            initialize()
-//            try {
-//                startCommandServer()
-//            } catch (e: Exception) {
-//                stopAndAlert(Alert.StartCommandServer, e.message)
-//                return@launch
-//            }
-            startService()
+        startJob = GlobalScope.launch(Dispatchers.IO) {
+            // Starting on top of a core whose gRPC server is still bound makes
+            // Mobile.setup return early ("grpcServer already started"): the new
+            // session never binds 17079 and the UI reports createService.
+            stopJob?.join()
+            startRequested = false
+            try {
+                Settings.startedByUser = true
+                initialize()
+                startService()
+            } catch (t: Throwable) {
+                // Never stay on Starting: onStartCommand would drop every later
+                // connect and cleanup() could not release the wedged instance.
+                Log.e(TAG, "starting the service failed", t)
+                stopAndAlert(Alert.StartService, t.message)
+            }
         }
         return Service.START_NOT_STICKY
     }
@@ -354,6 +405,18 @@ class BoxService(
 
     fun onDestroy() {
         binder.close()
+        // The OS can destroy the service without a stop broadcast: an fd left
+        // behind would block the next establish() with CREATE_SERVICE.
+        closeTunnel()
+        // A session that was still live here never ran the stop path, so the Go
+        // core would keep port 17079 open and break the next connect.
+        if (status.value != Status.Stopped) {
+            status.value = Status.Stopped
+            GlobalScope.launch(Dispatchers.IO) {
+                runCatching { Mobile.close(4L) }
+                    .onFailure { Log.w(TAG, "Mobile.close failed on destroy", it) }
+            }
+        }
     }
 
     fun onRevoke() {

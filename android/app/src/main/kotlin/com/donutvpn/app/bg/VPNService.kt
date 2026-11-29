@@ -21,12 +21,58 @@ class VPNService : VpnService(), PlatformInterfaceWrapper {
 
     companion object {
         private const val TAG = "A/VPNService"
+
+        // Android allows a single VPN tunnel per app. A descriptor left open by a
+        // previous session makes the next Builder.establish() fail, and the core
+        // then reports `createService`. Track the instance and its tunnel so every
+        // start begins from a clean state.
+        @Volatile
+        private var instance: VPNService? = null
+
+        @Volatile
+        private var tunnelDescriptor: ParcelFileDescriptor? = null
+
+        private fun closeTunnelDescriptor() {
+            val descriptor = tunnelDescriptor
+            tunnelDescriptor = null
+            if (descriptor != null) {
+                runCatching { descriptor.close() }
+                    .onFailure { Log.w(TAG, "closing tun descriptor failed", it) }
+            }
+        }
+
+        /**
+         * Releases a tunnel orphaned by a finished or failed session. A live
+         * session (service not stopped) is left untouched so a background VPN
+         * keeps running. Safe to call repeatedly and from any thread; call it
+         * from the Activity's onPause/onDestroy to avoid leaked tunnels.
+         */
+        fun cleanup() {
+            val vpn = instance
+            if (vpn == null) {
+                closeTunnelDescriptor()
+                return
+            }
+            if (!vpn.service.isStopped) return
+            vpn.releaseTunnel()
+        }
     }
 
     private val service = BoxService(this, this)
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int) =
-        service.onStartCommand()
+    override fun onCreate() {
+        super.onCreate()
+        // A new instance must never inherit a descriptor from a previous one.
+        closeTunnelDescriptor()
+        instance = this
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // A stopped instance can be reused while a client is still bound: always
+        // point the static owner at the session that is about to run.
+        instance = this
+        return service.onStartCommand()
+    }
 
     override fun onBind(intent: Intent): IBinder {
         val binder = super.onBind(intent)
@@ -37,7 +83,10 @@ class VPNService : VpnService(), PlatformInterfaceWrapper {
     }
 
     override fun onDestroy() {
+        closeTunnel()
+        if (instance === this) instance = null
         service.onDestroy()
+        super.onDestroy()
     }
 
     override fun onRevoke() {
@@ -46,6 +95,24 @@ class VPNService : VpnService(), PlatformInterfaceWrapper {
                 service.onRevoke()
             }
         }
+        // The OS already revoked the tunnel: drop the descriptor and the instance
+        // reference so the next connect can establish a fresh interface.
+        releaseTunnel()
+    }
+
+    /** Closes the tun fd, which is what actually releases the OS tunnel interface. */
+    fun closeTunnel() {
+        closeTunnelDescriptor()
+        service.fileDescriptor = null
+        systemProxyAvailable = false
+        systemProxyEnabled = false
+    }
+
+    /** Closes the tunnel, stops this service and clears the static reference. */
+    fun releaseTunnel() {
+        closeTunnel()
+        if (instance === this) instance = null
+        stopSelf()
     }
 
     override fun cancelNotification(identifier: String, typeID: Int) {
@@ -86,24 +153,29 @@ class VPNService : VpnService(), PlatformInterfaceWrapper {
             createTun(options)
         } catch (t: Throwable) {
             Log.e(TAG, "openTun failed, returning -1", t)
+            // Never leave a half-open interface behind after a failed start.
+            closeTunnel()
             -1
         }
 
     private fun createTun(options: TunOptions): Int {
-        var hasPermission = false
+        // Establishing on top of a descriptor from a previous session fails, and
+        // that failure surfaces in the core as `createService`.
+        closeTunnel()
+
+        // Consent must be granted before the service starts (MainActivity does
+        // that). A non-null Intent here means no consent yet and no UI can be
+        // shown from a service, so fail the start instead of calling establish().
+        var permissionIntent: Intent? = null
         for (i in 0 until 20) {
-            if (prepare(this) != null) {
-                Log.w("VPN", "android: missing vpn permission")
-            } else {
-                hasPermission = true
-                break
-            }
+            permissionIntent = prepare(this)
+            if (permissionIntent == null) break
+            Log.w(TAG, "android: missing vpn permission")
             Thread.sleep(50)
         }
-
-        if (!hasPermission) {
-             error("android: missing vpn permission")
-    }
+        if (permissionIntent != null) {
+            error("android: missing vpn permission")
+        }
 //        service.fileDescriptor?.close()
 
         val builder = Builder()
@@ -226,6 +298,8 @@ class VPNService : VpnService(), PlatformInterfaceWrapper {
         }
 
         val pfd = builder.establish() ?: error("android: the application is not prepared or is revoked")
+        // Keep the descriptor so stop/cleanup can always release the interface.
+        tunnelDescriptor = pfd
         service.fileDescriptor = pfd
         return pfd.fd
     }

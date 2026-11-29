@@ -28,8 +28,17 @@ class CoreInterfaceMobile extends CoreInterface with InfraLogger {
   late Uint8List serverPublicKey;
   static final cert = CryptoUtils.generateEcKeyPair();
 
-  static const portBack = 17079;
-  static const portFront = 17078;
+  /// Ports this build expects. The native side owns them (`CorePorts` in
+  /// ios/Shared/FilePath.swift); `_resolvePorts()` reads them back over the
+  /// method channel, logs any disagreement and dials the native values. Nothing
+  /// here or in preferences may become a second source of truth: a stale port is
+  /// exactly what produces "UNAVAILABLE ... Connection refused, port = <random>".
+  static const expectedPortFront = 17078;
+  static const expectedPortBack = 17079;
+
+  int _portFront = expectedPortFront;
+  int _portBack = expectedPortBack;
+  bool _portsResolved = false;
 
   bool _isBgClientAvailable = false;
   bool _debug = false;
@@ -41,18 +50,17 @@ class CoreInterfaceMobile extends CoreInterface with InfraLogger {
         ? MTLSChannelCredentials(serverPublicKey: serverPublicKey, clientKey: cert)
         : const ChannelCredentials.insecure();
     _debug = debug;
-    // Port invariant: a build that passes anything other than 17078/17079 here is
-    // stale or misconfigured. The native side rejects it too, but failing here
-    // names the source instead of surfacing as a gRPC UNAVAILABLE on a random port.
-    assert(portFront == 17078 && portBack == 17079, 'unexpected core ports: $portFront/$portBack');
-    loggy.debug("[DonutVPN] core ports front=$portFront back=$portBack");
-    final helloClient = HelloClient(
-      ClientChannel(
-        '127.0.0.1',
-        port: portFront,
-        options: ChannelOptions(credentials: channelOption),
-      ),
-    );
+    await _resolvePorts();
+    // Port invariant: a build that resolves anything other than 17078/17079 here
+    // is stale or misconfigured. The native side rejects it too, but naming the
+    // source here beats a gRPC UNAVAILABLE on a random port later. Logged rather
+    // than asserted so a debug build never dies on it.
+    if (_portFront != expectedPortFront || _portBack != expectedPortBack) {
+      loggy.warning("[DonutVPN] ASSERT: unexpected core ports $_portFront/$_portBack "
+          "(expected $expectedPortFront/$expectedPortBack)");
+    }
+
+    var helloClient = _helloClient(channelOption);
     final status = statusChannel.receiveBroadcastStream().map(CoreStatus.fromEvent);
     final alerts = alertsChannel.receiveBroadcastStream().map(CoreStatus.fromEvent);
 
@@ -62,17 +70,25 @@ class CoreInterfaceMobile extends CoreInterface with InfraLogger {
       loggy.info("core is already started!");
     } catch (e) {
       //core is not started yet
+      loggy.info("[DonutVPN] front core not reachable on 127.0.0.1:$_portFront ($e); starting it");
 
-      await methodChannel.invokeMethod("setup", {
+      final setupResult = await methodChannel.invokeMethod("setup", {
         "baseDir": directories.baseDir.path,
         "workingDir": directories.workingDir.path,
         "tempDir": directories.tempDir.path,
-        "grpcPort": portFront,
+        "grpcPort": _portFront,
         "mode": mode,
         "debug": debug,
       });
-      final res = await helloClient.sayHello(HelloRequest(name: "test"));
-      loggy.info(res.toString());
+      _checkReportedPort(setupResult, dialed: _portFront, label: "front", onAdopt: (port) => _portFront = port);
+      helloClient = _helloClient(channelOption);
+      try {
+        final res = await helloClient.sayHello(HelloRequest(name: "test"));
+        loggy.info(res.toString());
+      } catch (e) {
+        loggy.error("[DonutVPN] gRPC dial failed on 127.0.0.1:$_portFront: $e");
+        rethrow;
+      }
     }
 
     // serverPublicKey = await methodChannel.invokeMethod<Uint8List>("get_grpc_server_public_key") ?? Uint8List.fromList([]);
@@ -86,23 +102,74 @@ class CoreInterfaceMobile extends CoreInterface with InfraLogger {
     // var chanelOption = ChannelOptions(
     //   credentials: MTLSChannelCredentials(serverPublicKey: serverPublicKey, clientPrivateKey: cert.privateKey as ECPrivateKey),
     // );
-    fgClient = CoreClient(
-      ClientChannel(
-        '127.0.0.1',
-        port: portFront,
-        options: ChannelOptions(credentials: channelOption),
-      ),
-    );
+    fgClient = CoreClient(_coreChannel(_portFront, channelOption));
 
-    bgClient = CoreClient(
-      ClientChannel(
-        '127.0.0.1',
-        port: portBack,
-        options: ChannelOptions(credentials: channelOption),
-      ),
-    );
+    bgClient = CoreClient(_coreChannel(_portBack, channelOption));
+    loggy.info("[DonutVPN] grpc clients dial front=127.0.0.1:$_portFront back=127.0.0.1:$_portBack");
     // await start("/sdcard/Android/data/app.donutvpn.com/files/configs/cdc633e9-8cfc-4a67-948d-009f779a5c91.json", "donutvpn");
     return "";
+  }
+
+  ClientChannel _coreChannel(int port, ChannelCredentials credentials) {
+    return ClientChannel(
+      '127.0.0.1',
+      port: port,
+      options: ChannelOptions(credentials: credentials),
+    );
+  }
+
+  HelloClient _helloClient(ChannelCredentials credentials) {
+    return HelloClient(_coreChannel(_portFront, credentials));
+  }
+
+  /// Reads the ports the native side actually uses. A failure here is not fatal:
+  /// the build defaults are logged and used, so a channel hiccup cannot stop the
+  /// app, but the log names which port was dialled when a connection is refused.
+  Future<void> _resolvePorts() async {
+    if (_portsResolved) return;
+    try {
+      final raw = await methodChannel.invokeMethod<dynamic>("grpc_ports");
+      if (raw is Map) {
+        final front = (raw["front"] as num?)?.toInt();
+        final back = (raw["back"] as num?)?.toInt();
+        if (front != null && front > 0 && front <= 65535) _portFront = front;
+        if (back != null && back > 0 && back <= 65535) _portBack = back;
+      } else {
+        loggy.warning("[DonutVPN] native grpc_ports returned ${raw.runtimeType}; assuming "
+            "$expectedPortFront/$expectedPortBack");
+      }
+    } catch (e) {
+      loggy.warning("[DonutVPN] could not read native grpc ports, assuming "
+          "$expectedPortFront/$expectedPortBack: $e");
+    }
+    _portsResolved = true;
+    if (_portFront != expectedPortFront || _portBack != expectedPortBack) {
+      loggy.warning("[DonutVPN] native ports $_portFront/$_portBack differ from Dart defaults "
+          "$expectedPortFront/$expectedPortBack; dialling the native values");
+    }
+    loggy.info("[DonutVPN] dialing grpc front=127.0.0.1:$_portFront back=127.0.0.1:$_portBack");
+  }
+
+  /// Asserts (in the log) that the port just dialled is the one the native side
+  /// reports as bound, and adopts the reported value if they disagree so the next
+  /// attempt cannot repeat a dial at a dead port.
+  void _checkReportedPort(
+    dynamic result, {
+    required int dialed,
+    required String label,
+    required void Function(int port) onAdopt,
+  }) {
+    final reported = result is Map ? (result["grpcPort"] as num?)?.toInt() : null;
+    if (reported == null || reported <= 0) {
+      loggy.warning("[DonutVPN] native $label did not report a bound port; dialing $dialed");
+      return;
+    }
+    if (reported != dialed) {
+      loggy.warning("[DonutVPN] ASSERT: dialed port $dialed != native reported $label port $reported");
+      onAdopt(reported);
+      return;
+    }
+    loggy.info("[DonutVPN] $label dial port matches native bound port $reported");
   }
 
   @override
@@ -110,17 +177,21 @@ class CoreInterfaceMobile extends CoreInterface with InfraLogger {
     // if (!await waitUntilPort(portBack, false, stop)) return const CoreStatus.stopped(alert: CoreAlert.createService);
     if (!await stop()) return const CoreStatus.stopped(alert: CoreAlert.createService);
     _status.clean();
-    assert(portBack == 17079, 'unexpected background port: $portBack');
-    await methodChannel.invokeMethod("start", {
+    if (_portBack != expectedPortBack) {
+      loggy.warning("[DonutVPN] ASSERT: unexpected background port $_portBack "
+          "(expected $expectedPortBack)");
+    }
+    final startResult = await methodChannel.invokeMethod("start", {
       "path": path,
       "name": name,
-      "grpcPort": portBack,
+      "grpcPort": _portBack,
       "startBg": true,
       "debug": _debug,
     });
+    _checkReportedPort(startResult, dialed: _portBack, label: "service-mode", onAdopt: (port) => _portBack = port);
 
     _isBgClientAvailable = true;
-    loggy.info("Waiting for starting core");
+    loggy.info("Waiting for starting core on 127.0.0.1:$_portBack");
     for (var i = 0; i < 20; i++) {
       try {
         final res = await _status.get(timeout: const Duration(seconds: 1));
@@ -144,7 +215,7 @@ class CoreInterfaceMobile extends CoreInterface with InfraLogger {
     }
     loggy.info("Waiting for starting core finished");
 
-    if (!await waitUntilPort(portBack, true, null, maxTry: 10)) {
+    if (!await waitUntilPort(_portBack, true, null, maxTry: 10)) {
       await stopMethodChannel();
       return const CoreStatus.stopped(alert: CoreAlert.startService, message: "starting background core...");
     }
@@ -154,7 +225,7 @@ class CoreInterfaceMobile extends CoreInterface with InfraLogger {
   @override
   Future<bool> stop() async {
     await stopMethodChannel();
-    if (!await waitUntilPort(portBack, false, null, maxTry: 10)) {
+    if (!await waitUntilPort(_portBack, false, null, maxTry: 10)) {
       return false;
     }
 
@@ -179,12 +250,12 @@ class CoreInterfaceMobile extends CoreInterface with InfraLogger {
 
   @override
   Future<bool> isActiveFg() async {
-    return await isPortOpen("127.0.0.1", portFront);
+    return await isPortOpen("127.0.0.1", _portFront);
   }
 
   @override
   Future<bool> isActiveBg() async {
-    return await isPortOpen("127.0.0.1", portBack);
+    return await isPortOpen("127.0.0.1", _portBack);
   }
 }
 

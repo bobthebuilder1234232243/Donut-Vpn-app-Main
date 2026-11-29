@@ -23,16 +23,14 @@ open class ExtensionProvider: NEPacketTunnelProvider {
             
             // Extract options with better error handling
             let disableMemoryLimit = false && (options?["DisableMemoryLimit"] as? NSString as? String ?? "NO") == "YES" 
-            let requestedPort = (options?["GrpcServiceModePort"] as? NSNumber)?.intValue ?? 17079
-            // The app always uses 17079 for the tunnel. A 0 (the old VPNConfig
-            // default) or any out-of-range value makes the core bind an ephemeral
-            // port that the Dart client never connects to.
-            let grpcServiceModePort: Int
-            if requestedPort <= 0 || requestedPort > 65535 {
-                NSLog("[DonutVPN] invalid GrpcServiceModePort %ld, using 17079", requestedPort)
-                grpcServiceModePort = 17079
-            } else {
-                grpcServiceModePort = requestedPort
+            // CorePorts is the single source of truth, shared with the host app.
+            // Forwarding whatever the app sent (0, a persisted value) made the core
+            // bind an ephemeral port that Dart never connected to.
+            let requestedPort = (options?["GrpcServiceModePort"] as? NSNumber)?.intValue ?? CorePorts.serviceMode
+            let grpcServiceModePort = CorePorts.serviceMode
+            if requestedPort != grpcServiceModePort {
+                NSLog("[DonutVPN] tunnel requested grpc port %ld; binding CorePorts.serviceMode %ld so the app and the core agree",
+                      requestedPort, grpcServiceModePort)
             }
             
             let config = options?["Config"] as? NSString as? String ?? ""
@@ -57,8 +55,8 @@ open class ExtensionProvider: NEPacketTunnelProvider {
             let sharedDir = FilePath.sharedDirectory.relativePath
             let workDir = FilePath.workingDirectory.relativePath
             let cacheDir = FilePath.cacheDirectory.relativePath
-            NSLog("[DonutVPN] packet-tunnel starting core with dir: %@ (working: %@, temp: %@, listen: 127.0.0.1:%ld)",
-                  sharedDir, workDir, cacheDir, grpcServiceModePort)
+            NSLog("[DonutVPN] packet-tunnel starting core with dir: %@ (working: %@, temp: %@, listen: %@)",
+                  sharedDir, workDir, cacheDir, CorePorts.address(grpcServiceModePort))
             if platformInterface == nil {
                 platformInterface = ExtensionPlatformInterface(self)
             }
@@ -68,13 +66,13 @@ open class ExtensionProvider: NEPacketTunnelProvider {
             opts.basePath = sharedDir
             opts.workingDir = workDir
             opts.tempDir = cacheDir
-            opts.listen = "127.0.0.1:\(grpcServiceModePort)"
+            opts.listen = CorePorts.address(grpcServiceModePort)
             opts.secret = ""
             opts.debug = false
             opts.mode = 4
             opts.fixAndroidStack = false
 
-            NSLog("[DonutVPN] packet-tunnel listening on %@", opts.listen)
+            NSLog("[DonutVPN] packet-tunnel listening on %@ (this is the port the app must dial)", opts.listen)
 
             MobileSetup(opts,
                 platformInterface,
