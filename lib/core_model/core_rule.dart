@@ -1,14 +1,14 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
-part 'singbox_rule.freezed.dart';
-part 'singbox_rule.g.dart';
+part 'core_rule.freezed.dart';
+part 'core_rule.g.dart';
 
 @freezed
-class SingboxRule with _$SingboxRule {
-  const SingboxRule._();
+class CoreRule with _$CoreRule {
+  const CoreRule._();
 
   @JsonSerializable(fieldRename: FieldRename.kebab)
-  const factory SingboxRule({
+  const factory CoreRule({
     String? ruleSetUrl,
     String? domains,
     String? ip,
@@ -16,9 +16,9 @@ class SingboxRule with _$SingboxRule {
     String? protocol,
     @Default(RuleNetwork.tcpAndUdp) RuleNetwork network,
     @Default(RuleOutbound.proxy) RuleOutbound outbound,
-  }) = _SingboxRule;
+  }) = _CoreRule;
 
-  factory SingboxRule.fromJson(Map<String, dynamic> json) => _$SingboxRuleFromJson(json);
+  factory CoreRule.fromJson(Map<String, dynamic> json) => _$CoreRuleFromJson(json);
 }
 
 enum RuleOutbound { proxy, bypass, block }

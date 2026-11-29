@@ -22,14 +22,14 @@ class ConfigOptionNotifier extends _$ConfigOptionNotifier with AppLogger {
   @override
   Future<bool> build() async {
     final serviceRunning = ref.watch(serviceRunningProvider);
-    final serviceSingboxOptions = ref.read(connectionRepositoryProvider).configOptionsSnapshot;
+    final serviceCoreOptions = ref.read(connectionRepositoryProvider).configOptionsSnapshot;
 
-    ref.listen(ConfigOptions.singboxConfigOptions, (previous, next) async {
+    ref.listen(ConfigOptions.coreConfigOptions, (previous, next) async {
       if (!serviceRunning || previous == null) return;
-      if (next != previous && next != serviceSingboxOptions) {
+      if (next != previous && next != serviceCoreOptions) {
         if (_lastUpdate == null || DateTime.now().difference(_lastUpdate!) > const Duration(milliseconds: 100)) {
           _lastUpdate = DateTime.now();
-          if (serviceSingboxOptions?.enableTun != next.enableTun) {
+          if (serviceCoreOptions?.enableTun != next.enableTun) {
             loggy.debug("tun option changed, reconnecting");
             await ref.read(connectionNotifierProvider.notifier).toggleConnection();
             await ref.read(connectionNotifierProvider.notifier).toggleConnection();
@@ -48,7 +48,7 @@ class ConfigOptionNotifier extends _$ConfigOptionNotifier with AppLogger {
 
   Future<String?> _exportJson(bool excludePrivate) async {
     try {
-      final options = ref.read(ConfigOptions.singboxConfigOptions);
+      final options = ref.read(ConfigOptions.coreConfigOptions);
       Map map = options.toJson();
       if (excludePrivate) {
         for (final key in ConfigOptions.privatePreferencesKeys) {

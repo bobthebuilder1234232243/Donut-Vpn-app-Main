@@ -10,8 +10,8 @@ import 'package:donutclub/features/profile/data/profile_parser.dart';
 import 'package:donutclub/features/route_rules/notifier/rules_notifier.dart';
 import 'package:donutclub/features/settings/model/config_option_failure.dart';
 import 'package:donutclub/donutcore/generated/v2/config/route_rule.pb.dart';
-import 'package:donutclub/singbox/model/singbox_config_enum.dart';
-import 'package:donutclub/singbox/model/singbox_config_option.dart';
+import 'package:donutclub/core_model/core_config_enum.dart';
+import 'package:donutclub/core_model/core_config_option.dart';
 import 'package:donutclub/utils/utils.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -422,51 +422,51 @@ abstract class ConfigOptions {
     "unblocker.profile.id": unblockerProfileId,
   };
 
-  static final singboxConfigOptions = Provider<SingboxConfigOption>((ref) {
+  static final coreConfigOptions = Provider<CoreConfigOption>((ref) {
     // final region = ref.watch(Preferences.region);
-    // final rules = <SingboxRule>[];
+    // final rules = <CoreRule>[];
     // final rules = switch (region) {
     //   Region.ir => [
-    //       const SingboxRule(
+    //       const CoreRule(
     //         domains: "domain:.ir,geosite:ir",
     //         ip: "geoip:ir",
     //         outbound: RuleOutbound.bypass,
     //       ),
     //     ],
     //   Region.cn => [
-    //       const SingboxRule(
+    //       const CoreRule(
     //         domains: "domain:.cn,geosite:cn",
     //         ip: "geoip:cn",
     //         outbound: RuleOutbound.bypass,
     //       ),
     //     ],
     //   Region.ru => [
-    //       const SingboxRule(
+    //       const CoreRule(
     //         domains: "domain:.ru",
     //         ip: "geoip:ru",
     //         outbound: RuleOutbound.bypass,
     //       ),
     //     ],
     //   Region.af => [
-    //       const SingboxRule(
+    //       const CoreRule(
     //         domains: "domain:.af,geosite:af",
     //         ip: "geoip:af",
     //         outbound: RuleOutbound.bypass,
     //       ),
     //     ],
     //   Region.id => [
-    //       const SingboxRule(
+    //       const CoreRule(
     //         domains: "domain:.id,geosite:id",
     //         ip: "geoip:id",
     //         outbound: RuleOutbound.bypass,
     //       ),
     //     ],
-    //   _ => <SingboxRule>[],
+    //   _ => <CoreRule>[],
     // };
 
     final mode = ref.watch(serviceMode);
     // final reg = ref.watch(Preferences.region.notifier).raw();
-    return SingboxConfigOption(
+    return CoreConfigOption(
       region: ref.watch(region).name,
       balancerStrategy: ref.watch(balancerStrategy),
       // blockAds: ref.watch(blockAds),
@@ -503,13 +503,13 @@ abstract class ConfigOptions {
       enableFakeDns: ref.watch(enableFakeDns),
       // enableDnsRouting: ref.watch(enableDnsRouting),
       independentDnsCache: ref.watch(independentDnsCache),
-      // mux: SingboxMuxOption(
+      // mux: CoreMuxOption(
       //   enable: ref.watch(enableMux),
       //   padding: ref.watch(muxPadding),
       //   maxStreams: ref.watch(muxMaxStreams),
       //   protocol: ref.watch(muxProtocol),
       // ),
-      tlsTricks: SingboxTlsTricks(
+      tlsTricks: CoreTlsTricks(
         enableFragment: ref.watch(enableTlsFragment),
         fragmentSize: ref.watch(tlsFragmentSize),
         fragmentSleep: ref.watch(tlsFragmentSleep),
@@ -518,18 +518,18 @@ abstract class ConfigOptions {
         paddingSize: ref.watch(tlsPaddingSize),
       ),
       chainStatus: ref.watch(chainStatus),
-      extraSecurity: SingboxExtraSecurityOption(
+      extraSecurity: CoreExtraSecurityOption(
         mode: ref.watch(extraSecurityMode),
-        warp: SingboxExtraSecurityWarpOption(licenseKey: ref.watch(extraSecurityWarpLicenseKey)),
-        psiphon: SingboxExtraSecurityPsiphonOption(
+        warp: CoreExtraSecurityWarpOption(licenseKey: ref.watch(extraSecurityWarpLicenseKey)),
+        psiphon: CoreExtraSecurityPsiphonOption(
           region: ref.watch(extraSecurityPsiphonRegion),
           conduitPairingId: ref.watch(extraSecurityPsiphonConduitPairingId),
         ),
-        profile: SingboxExtraSecurityProfileOption(id: ref.watch(extraSecurityProfileId)),
+        profile: CoreExtraSecurityProfileOption(id: ref.watch(extraSecurityProfileId)),
       ),
-      unblocker: SingboxUnblockerOption(
+      unblocker: CoreUnblockerOption(
         mode: ref.watch(extraSecurityMode),
-        warp: SingboxUnblockerWarpOption(
+        warp: CoreUnblockerWarpOption(
           licenseKey: ref.watch(unblockerWarpLicenseKey),
           cleanIp: ref.watch(unblockerWarpCleanIp),
           cleanPort: ref.watch(unblockerWarpPort),
@@ -538,11 +538,11 @@ abstract class ConfigOptions {
           noiseSize: ref.watch(unblockerWarpNoiseSize),
           noiseDelay: ref.watch(unblockerWarpNoiseDelay),
         ),
-        psiphon: SingboxUnblockerPsiphonOption(
+        psiphon: CoreUnblockerPsiphonOption(
           region: ref.watch(unblockerPsiphonRegion),
           conduitPairingId: ref.watch(unblockerPsiphonConduitPairingId),
         ),
-        profile: SingboxUnblockerProfileOption(id: ref.watch(unblockerProfileId)),
+        profile: CoreUnblockerProfileOption(id: ref.watch(unblockerProfileId)),
       ),
       routeRule: RouteRule(rules: ref.watch(rulesNotifierProvider)).toProto3Json()! as Map<String, dynamic>,
     );
@@ -550,20 +550,20 @@ abstract class ConfigOptions {
 }
 
 class ConfigOptionRepository with ExceptionHandler, InfraLogger {
-  ConfigOptionRepository({required this.preferences, required SingboxConfigOption Function() getConfigOptions})
+  ConfigOptionRepository({required this.preferences, required CoreConfigOption Function() getConfigOptions})
     : _getConfigOptions = getConfigOptions;
 
   final SharedPreferences preferences;
-  final SingboxConfigOption Function() _getConfigOptions;
+  final CoreConfigOption Function() _getConfigOptions;
 
-  Either<ConfigOptionFailure, SingboxConfigOption> fullOptions() =>
+  Either<ConfigOptionFailure, CoreConfigOption> fullOptions() =>
       Either.tryCatch(() => _getConfigOptions(), ConfigOptionFailure.unexpected);
 
-  Either<ConfigOptionFailure, SingboxConfigOption> fullOptionsOverrided(String? profileOverride) =>
+  Either<ConfigOptionFailure, CoreConfigOption> fullOptionsOverrided(String? profileOverride) =>
       Either.tryCatch(() => _getConfigOptions(), ConfigOptionFailure.unexpected).flatMap(
         (options) => Either.tryCatch(() {
           final json = ProfileParser.applyProfileOverride(options.toJson(), profileOverride);
-          return SingboxConfigOption.fromJson(json);
+          return CoreConfigOption.fromJson(json);
         }, ConfigOptionFailure.unexpected),
       );
 }

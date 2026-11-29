@@ -9,7 +9,7 @@ part 'log_data_providers.g.dart';
 @Riverpod(keepAlive: true)
 Future<LogRepository> logRepository(LogRepositoryRef ref) async {
   final repo = LogRepositoryImpl(
-    singbox: ref.watch(donutCoreServiceProvider),
+    core: ref.watch(donutCoreServiceProvider),
     logPathResolver: ref.watch(logPathResolverProvider),
   );
   await repo.init().getOrElse((l) => throw l).run();

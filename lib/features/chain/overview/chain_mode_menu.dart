@@ -5,7 +5,7 @@ import 'package:donutclub/core/widget/adaptive_menu.dart';
 import 'package:donutclub/features/chain/model/chain_enum.dart';
 import 'package:donutclub/features/chain/overview/chain_mode_icon.dart';
 import 'package:donutclub/features/settings/data/config_option_repository.dart';
-import 'package:donutclub/singbox/model/singbox_config_enum.dart';
+import 'package:donutclub/core_model/core_config_enum.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 class ChainModeMenu extends HookConsumerWidget {

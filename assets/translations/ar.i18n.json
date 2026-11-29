@@ -716,7 +716,7 @@
       "missingNotificationPermission": "إذن الإشعارات مفقود",
       "core": "خطأ في النواة"
     },
-    "singbox": {
+    "core": {
       "serviceNotRunning": "الخدمة لا تعمل",
       "missingPrivilege": "صلاحيات مطلوبة",
       "missingPrivilegeMsg": "وضع الـ VPN يتطلب صلاحيات المسؤول. يرجى إعادة تشغيل التطبيق كمسؤول أو تغيير وضع الخدمة.",

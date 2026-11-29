@@ -710,7 +710,7 @@
       "missingNotificationPermission": "Falta el permiso de notificación",
       "core": "Error del núcleo"
     },
-    "singbox": {
+    "core": {
       "serviceNotRunning": "El servicio no se está ejecutando",
       "missingPrivilege": "Falta privilegio",
       "missingPrivilegeMsg": "El modo VPN requiere privilegios de administrador. Reinicia la aplicación como administrador o cambia el modo de servicio.",

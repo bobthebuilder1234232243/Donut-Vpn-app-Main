@@ -37,9 +37,11 @@ class VPNManager: ObservableObject {
     static let shared: VPNManager = VPNManager()
 
     /// Bundle-id prefixes this app has shipped under: the current build setting,
-    /// the pre-TrollStore bundle id and the Hiddify fork this codebase grew out
-    /// of. A configuration saved by any of them is ours to clean up, and a
-    /// leftover one of them is what makes NEConfiguration answer a new save with
+    /// the pre-TrollStore bundle id, and the ids used by earlier builds of this
+    /// app. The literals are kept verbatim (never rebranded) because iOS stores
+    /// them inside the saved configuration: a configuration written under any of
+    /// them is still ours to clean up, and a leftover one is what makes
+    /// NEConfiguration answer a new save with
     /// `NEConfigurationErrorDomain Code=10 "permission denied"`.
     private static let legacyProviderPrefixes = [
         "app.donutvpn.com",

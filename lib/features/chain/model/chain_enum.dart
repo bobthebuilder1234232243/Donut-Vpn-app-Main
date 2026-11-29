@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:donutclub/core/model/constants.dart';
 import 'package:donutclub/gen/translations.g.dart';
-import 'package:donutclub/singbox/model/singbox_config_enum.dart';
+import 'package:donutclub/core_model/core_config_enum.dart';
 
 // UI helper
 enum ChainType {

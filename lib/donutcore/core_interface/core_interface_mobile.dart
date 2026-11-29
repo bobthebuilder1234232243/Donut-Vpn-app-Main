@@ -11,7 +11,7 @@ import 'package:donutclub/donutcore/core_interface/mtls_channel_cred.dart';
 import 'package:donutclub/donutcore/generated/v2/hcore/hcore_service.pbgrpc.dart';
 import 'package:donutclub/donutcore/generated/v2/hello/hello.pb.dart';
 import 'package:donutclub/donutcore/generated/v2/hello/hello_service.pbgrpc.dart';
-import 'package:donutclub/singbox/model/core_status.dart';
+import 'package:donutclub/core_model/core_status.dart';
 
 import 'package:donutclub/utils/utils.dart';
 import 'package:loggy/loggy.dart';

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:donutclub/singbox/model/singbox_config_enum.dart';
+import 'package:donutclub/core_model/core_config_enum.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 class ChainModeIcon extends HookConsumerWidget {

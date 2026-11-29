@@ -710,7 +710,7 @@
       "missingNotificationPermission": "Izin notifikasi hilang",
       "core": "Kesalahan inti"
     },
-    "singbox": {
+    "core": {
       "serviceNotRunning": "Layanan tidak berjalan",
       "missingPrivilege": "Izin hilang",
       "missingPrivilegeMsg": "Mode VPN memerlukan izin administrator. Harap mulai ulang aplikasi sebagai administrator atau ubah mode layanan.",

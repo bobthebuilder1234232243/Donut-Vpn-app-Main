@@ -14,7 +14,7 @@ ConnectionRepository connectionRepository(Ref ref) {
     ref: ref,
     directories: ref.watch(appDirectoriesProvider).requireValue,
     configOptionRepository: ref.watch(configOptionRepositoryProvider),
-    singbox: ref.watch(donutCoreServiceProvider),
+    core: ref.watch(donutCoreServiceProvider),
     profilePathResolver: ref.watch(profilePathResolverProvider),
   );
 }

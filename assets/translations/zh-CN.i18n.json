@@ -710,7 +710,7 @@
       "missingNotificationPermission": "缺少通知权限",
       "core": "核心错误"
     },
-    "singbox": {
+    "core": {
       "serviceNotRunning": "服务未运行",
       "missingPrivilege": "缺少权限",
       "missingPrivilegeMsg": "VPN 模式需要管理员权限。请以管理员身份重新启动应用，或更改服务模式。",

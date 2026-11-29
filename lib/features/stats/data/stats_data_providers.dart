@@ -6,5 +6,5 @@ part 'stats_data_providers.g.dart';
 
 @Riverpod(keepAlive: true)
 StatsRepository statsRepository(StatsRepositoryRef ref) {
-  return StatsRepositoryImpl(singbox: ref.watch(donutCoreServiceProvider));
+  return StatsRepositoryImpl(core: ref.watch(donutCoreServiceProvider));
 }

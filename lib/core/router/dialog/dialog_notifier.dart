@@ -25,7 +25,7 @@ import 'package:donutclub/features/common/qr_code_dialog.dart';
 import 'package:donutclub/features/common/qr_code_scanner_screen.dart';
 import 'package:donutclub/features/settings/data/config_option_repository.dart';
 import 'package:donutclub/donutcore/generated/v2/hcore/hcore.pb.dart';
-import 'package:donutclub/singbox/model/singbox_config_enum.dart';
+import 'package:donutclub/core_model/core_config_enum.dart';
 import 'package:protobuf/protobuf.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 

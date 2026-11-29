@@ -1,6 +1,6 @@
 import 'package:donutclub/core/model/directories.dart';
 import 'package:donutclub/donutcore/generated/v2/hcore/hcore_service.pbgrpc.dart';
-import 'package:donutclub/singbox/model/core_status.dart';
+import 'package:donutclub/core_model/core_status.dart';
 
 class CoreInterface {
   late CoreClient fgClient;

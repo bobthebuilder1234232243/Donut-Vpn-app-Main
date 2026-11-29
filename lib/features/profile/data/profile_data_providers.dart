@@ -17,7 +17,7 @@ Future<ProfileRepository> profileRepository(Ref ref) async {
   final repo = ProfileRepositoryImpl(
     profileDataSource: ref.watch(profileDataSourceProvider),
     profilePathResolver: ref.watch(profilePathResolverProvider),
-    singbox: ref.watch(donutCoreServiceProvider),
+    core: ref.watch(donutCoreServiceProvider),
     configOptionRepository: ref.watch(configOptionRepositoryProvider),
     profileParser: ref.watch(profileParserProvider),
   );

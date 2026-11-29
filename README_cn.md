@@ -19,7 +19,7 @@
 
 ## DonutVpn app 是什么？
 
-<p dir="ltr" style="font-size: 16px">一款基于 <a href="https://github.com/SagerNet/sing-box">Sing-box</a> 通用代理工具的跨平台代理客户端。DonutVpn 提供了较全面的代理功能，例如自动选择节点、TUN 模式、使用远程配置文件等。DonutVpn 无广告，并且代码开源。它为大家自由访问互联网提供了一个支持多种协议的、安全且私密的工具。</p>
+<p dir="ltr" style="font-size: 16px">一款基于 Donut VPN 引擎的跨平台代理客户端。DonutVpn 提供了较全面的代理功能，例如自动选择节点、TUN 模式、使用远程配置文件等。DonutVpn 无广告，并且代码开源。它为大家自由访问互联网提供了一个支持多种协议的、安全且私密的工具。</p>
 
 <div align=center>
 <img width=90% alt="English Demo" src="https://github.com/donutvpn/donutvpn-app/assets/125398461/ffe5346d-3404-470f-b5e0-4364e23743d2">

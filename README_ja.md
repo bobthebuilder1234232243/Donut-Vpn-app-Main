@@ -25,7 +25,7 @@
 
 ## DonutVpn app とは？
 
-<p dir="ltr" style="font-size: 16px"><a href="https://github.com/SagerNet/sing-box">Sing-box</a> ユニバーサルプロキシツールチェーンに基づくマルチプラットフォームプロキシクライアントです。DonutVpn は、自動ノード選択、TUN モード、リモートプロファイルなど、幅広い機能を提供します。DonutVpn は無料でオープンソースです。幅広いプロトコルをサポートし、無料インターネットにアクセスするための安全でプライベートな方法を提供します。</p>
+<p dir="ltr" style="font-size: 16px">Donut VPN エンジンに基づくマルチプラットフォームプロキシクライアントです。DonutVpn は、自動ノード選択、TUN モード、リモートプロファイルなど、幅広い機能を提供します。DonutVpn は無料でオープンソースです。幅広いプロトコルをサポートし、無料インターネットにアクセスするための安全でプライベートな方法を提供します。</p>
 
 <div align=center>
 <img width=90% alt="English Demo" src="https://github.com/donutvpn/donutvpn-app/assets/125398461/ffe5346d-3404-470f-b5e0-4364e23743d2">

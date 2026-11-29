@@ -702,7 +702,7 @@
       "missingNotificationPermission": "Autorisation de notification manquante",
       "core": "Erreur du noyau"
     },
-    "singbox": {
+    "core": {
       "serviceNotRunning": "Le service n'est pas en cours d'exécution",
       "missingPrivilege": "Autorisation manquante",
       "missingPrivilegeMsg": "Le mode VPN nécessite des droits d'administrateur. Veuillez relancer l'application en tant qu'administrateur ou changer le mode de service.",

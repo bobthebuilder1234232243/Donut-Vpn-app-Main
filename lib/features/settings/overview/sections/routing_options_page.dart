@@ -11,7 +11,7 @@ import 'package:donutclub/features/route_rules/notifier/rules_notifier.dart';
 import 'package:donutclub/features/route_rules/widget/rule_tile.dart';
 import 'package:donutclub/features/settings/data/config_option_repository.dart';
 import 'package:donutclub/features/settings/widget/preference_tile.dart';
-import 'package:donutclub/singbox/model/singbox_config_enum.dart';
+import 'package:donutclub/core_model/core_config_enum.dart';
 import 'package:donutclub/utils/utils.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 

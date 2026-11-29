@@ -35,7 +35,7 @@ open class ExtensionProvider: NEPacketTunnelProvider {
             
             let config = options?["Config"] as? NSString as? String ?? ""
             
-            // guard let config = SingBox.setupConfig(config: config2) else {
+            // guard let config = Engine.setupConfig(config: config2) else {
             //             writeFatalError("(packet-tunnel) error: config is invalid")
             //             return
             // }

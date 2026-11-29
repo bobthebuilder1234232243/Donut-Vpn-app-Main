@@ -17,7 +17,7 @@
   <description>
     <p>
       Donut Vpn is an advanced proxy and VPN client built for privacy and control. 
-      It supports multiple backend protocols including V2Ray, Xray, Clash, and Sing-box, 
+      It supports multiple backend protocols including V2Ray, Xray, Clash, and WireGuard, 
       providing flexibility and performance for all kinds of network configurations.
     </p>
     <p>

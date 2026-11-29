@@ -1,13 +1,13 @@
 //
-//  SingBox.swift
-//  SingBoxPacketTunnel
+//  Engine.swift
+//  DonutPacketTunnel
 //
 //  Created by GFWFighter on 7/25/1402 AP.
 //
 
 import Foundation
 
-class SingBox {
+class Engine {
     static func setupConfig(config: String, mtu: Int = 9000) -> String? {
         NSLog("H?B1")
         guard

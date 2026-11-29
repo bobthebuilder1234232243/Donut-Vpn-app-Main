@@ -8,5 +8,5 @@ part 'proxy_data_providers.g.dart';
 
 @Riverpod(keepAlive: true)
 ProxyRepository proxyRepository(Ref ref) {
-  return ProxyRepositoryImpl(singbox: ref.watch(donutCoreServiceProvider), client: ref.watch(httpClientProvider));
+  return ProxyRepositoryImpl(core: ref.watch(donutCoreServiceProvider), client: ref.watch(httpClientProvider));
 }

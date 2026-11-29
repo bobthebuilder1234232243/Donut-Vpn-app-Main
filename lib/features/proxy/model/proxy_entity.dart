@@ -1,5 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
-import 'package:donutclub/singbox/model/singbox_proxy_type.dart';
+import 'package:donutclub/core_model/core_proxy_type.dart';
 
 part 'proxy_entity.freezed.dart';
 

@@ -6,7 +6,7 @@ import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:donutclub/core/localization/translations.dart';
 import 'package:donutclub/core/model/constants.dart';
-import 'package:donutclub/singbox/model/singbox_config_enum.dart';
+import 'package:donutclub/core_model/core_config_enum.dart';
 import 'package:donutclub/utils/uri_utils.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 

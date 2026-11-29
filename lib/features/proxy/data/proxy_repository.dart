@@ -19,14 +19,14 @@ abstract interface class ProxyRepository {
 }
 
 class ProxyRepositoryImpl with ExceptionHandler, InfraLogger implements ProxyRepository {
-  ProxyRepositoryImpl({required this.singbox, required this.client});
+  ProxyRepositoryImpl({required this.core, required this.client});
 
-  final DonutCoreService singbox;
+  final DonutCoreService core;
   final DioHttpClient client;
 
   // @override
   // Stream<Either<ProxyFailure, List<OutboundGroup>>> watchProxies() {
-  //   return singbox.watchGroups().map((event) {
+  //   return core.watchGroups().map((event) {
   //     // final groupWithSelected = {
   //     //   for (final group in event) group.tag: group.selected,
   //     // };
@@ -61,7 +61,7 @@ class ProxyRepositoryImpl with ExceptionHandler, InfraLogger implements ProxyRep
 
   @override
   Stream<Either<ProxyFailure, OutboundGroup?>> watchProxies() {
-    return singbox.watchGroup().handleExceptions((error, stackTrace) {
+    return core.watchGroup().handleExceptions((error, stackTrace) {
       loggy.error("error watching proxies", error, stackTrace);
       return ProxyUnexpectedFailure(error, stackTrace);
     });
@@ -69,7 +69,7 @@ class ProxyRepositoryImpl with ExceptionHandler, InfraLogger implements ProxyRep
 
   @override
   Stream<Either<ProxyFailure, List<OutboundGroup>>> watchActiveProxies() {
-    return singbox.watchActiveGroups().handleExceptions((error, stackTrace) {
+    return core.watchActiveGroups().handleExceptions((error, stackTrace) {
       loggy.error("error watching active proxies", error, stackTrace);
       return ProxyUnexpectedFailure(error, stackTrace);
     });
@@ -78,7 +78,7 @@ class ProxyRepositoryImpl with ExceptionHandler, InfraLogger implements ProxyRep
   @override
   TaskEither<ProxyFailure, Unit> selectProxy(String groupTag, String outboundTag) {
     return exceptionHandler(
-      () => singbox.selectOutbound(groupTag, outboundTag).mapLeft(ProxyUnexpectedFailure.new).run(),
+      () => core.selectOutbound(groupTag, outboundTag).mapLeft(ProxyUnexpectedFailure.new).run(),
       ProxyUnexpectedFailure.new,
     );
   }
@@ -86,7 +86,7 @@ class ProxyRepositoryImpl with ExceptionHandler, InfraLogger implements ProxyRep
   @override
   TaskEither<ProxyFailure, Unit> urlTest(String groupTag) {
     return exceptionHandler(
-      () => singbox.urlTest(groupTag).mapLeft(ProxyUnexpectedFailure.new).run(),
+      () => core.urlTest(groupTag).mapLeft(ProxyUnexpectedFailure.new).run(),
       ProxyUnexpectedFailure.new,
     );
   }

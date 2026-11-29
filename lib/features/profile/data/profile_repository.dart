@@ -40,18 +40,18 @@ class ProfileRepositoryImpl with ExceptionHandler, InfraLogger implements Profil
   ProfileRepositoryImpl({
     required ProfileDataSource profileDataSource,
     required ProfilePathResolver profilePathResolver,
-    required DonutCoreService singbox,
+    required DonutCoreService core,
     required ConfigOptionRepository configOptionRepository,
     required ProfileParser profileParser,
   }) : _profileParser = profileParser,
        _configOptionRepo = configOptionRepository,
-       _singbox = singbox,
+       _core = core,
        _profilePathResolver = profilePathResolver,
        _profileDataSource = profileDataSource;
 
   final ProfileDataSource _profileDataSource;
   final ProfilePathResolver _profilePathResolver;
-  final DonutCoreService _singbox;
+  final DonutCoreService _core;
   final ConfigOptionRepository _configOptionRepo;
   final ProfileParser _profileParser;
 
@@ -294,18 +294,18 @@ class ProfileRepositoryImpl with ExceptionHandler, InfraLogger implements Profil
       TaskEither.fromEither(_configOptionRepo.fullOptionsOverrided(profileOverride))
           .mapLeft((configOptionFailure) => ProfileFailure.invalidConfig(null, configOptionFailure))
           .flatMap(
-            (overridedOptions) => _singbox
+            (overridedOptions) => _core
                 .changeOptions(overridedOptions)
                 .mapLeft(ProfileFailure.invalidConfig)
                 .flatMap(
-                  (_) => _singbox.validateConfigByPath(path, tempPath, debug).mapLeft(ProfileFailure.invalidConfig),
+                  (_) => _core.validateConfigByPath(path, tempPath, debug).mapLeft(ProfileFailure.invalidConfig),
                 ),
           );
 
   @override
   TaskEither<ProfileFailure, String> generateConfig(String id) => TaskEither.fromEither(
     Either.tryCatch(() => _profilePathResolver.file(id), ProfileFailure.unexpected),
-  ).flatMap((configFile) => _singbox.generateFullConfigByPath(configFile.path).mapLeft(ProfileFailure.unexpected));
+  ).flatMap((configFile) => _core.generateFullConfigByPath(configFile.path).mapLeft(ProfileFailure.unexpected));
 
   @override
   TaskEither<ProfileFailure, String> getRawConfig(String id) {

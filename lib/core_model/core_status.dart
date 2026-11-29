@@ -56,8 +56,8 @@ sealed class CoreStatus with _$CoreStatus {
           MessageType.ALREADY_STOPPED => CoreAlert.createService,
           MessageType.ALREADY_STARTED => CoreAlert.startService,
 
-          // MessageType.REQUEST_VPN_PERMISSION => SingboxAlert.requestVPNPermission,
-          // MessageType.REQUEST_NOTIFICATION_PERMISSION => SingboxAlert.requestNotificationPermission,
+          // MessageType.REQUEST_VPN_PERMISSION => CoreAlert.requestVPNPermission,
+          // MessageType.REQUEST_NOTIFICATION_PERMISSION => CoreAlert.requestNotificationPermission,
           _ => CoreAlert.emptyConfiguration, // Default case
         };
         return CoreStatus.stopped(alert: alert, message: event.message);

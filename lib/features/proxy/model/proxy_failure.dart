@@ -24,7 +24,7 @@ sealed class ProxyFailure with _$ProxyFailure, Failure {
   ({String type, String? message}) present(TranslationsEn t) {
     return switch (this) {
       ProxyUnexpectedFailure() => (type: t.errors.unexpected, message: null),
-      ServiceNotRunning() => (type: t.errors.singbox.serviceNotRunning, message: null),
+      ServiceNotRunning() => (type: t.errors.core.serviceNotRunning, message: null),
       UnknownIp() => (type: t.common.unknown, message: null),
       UnableToRetrieveIp() => (type: t.errors.unexpected, message: null),
     };

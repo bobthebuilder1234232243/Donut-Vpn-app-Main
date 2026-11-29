@@ -10,12 +10,12 @@ abstract interface class StatsRepository {
 }
 
 class StatsRepositoryImpl with ExceptionHandler, InfraLogger implements StatsRepository {
-  StatsRepositoryImpl({required this.singbox});
+  StatsRepositoryImpl({required this.core});
 
-  final DonutCoreService singbox;
+  final DonutCoreService core;
 
   @override
   Stream<Either<StatsFailure, SystemInfo>> watchStats() {
-    return singbox.watchStats().handleExceptions(StatsUnexpectedFailure.new);
+    return core.watchStats().handleExceptions(StatsUnexpectedFailure.new);
   }
 }

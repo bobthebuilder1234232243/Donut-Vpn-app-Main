@@ -50,10 +50,10 @@ sealed class ConnectionFailure with _$ConnectionFailure, Failure {
         type: t.errors.connectivity.missingNotificationPermission,
         message: message,
       ),
-      MissingPrivilege() => (type: t.errors.singbox.missingPrivilege, message: t.errors.singbox.missingPrivilegeMsg),
+      MissingPrivilege() => (type: t.errors.core.missingPrivilege, message: t.errors.core.missingPrivilegeMsg),
       InvalidConfigOption(:final message, :final configOptionFailure) =>
-        configOptionFailure?.present(t) ?? (type: t.errors.singbox.invalidConfigOptions, message: message),
-      InvalidConfig(:final message) => (type: t.errors.singbox.invalidConfig, message: message),
+        configOptionFailure?.present(t) ?? (type: t.errors.core.invalidConfigOptions, message: message),
+      InvalidConfig(:final message) => (type: t.errors.core.invalidConfig, message: message),
       BackgroundCoreNotAvailable(:final message) => (type: t.errors.connectivity.core, message: message),
       MissingWarpLicense() => (type: t.errors.warp.missingLicense, message: t.errors.warp.missingLicenseMsg),
       MissingPsiphonLicense() => (type: t.errors.psiphon.missingLicense, message: t.errors.psiphon.missingLicenseMsg),

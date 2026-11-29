@@ -15,9 +15,9 @@ abstract interface class LogRepository {
 }
 
 class LogRepositoryImpl with ExceptionHandler, InfraLogger implements LogRepository {
-  LogRepositoryImpl({required this.singbox, required this.logPathResolver});
+  LogRepositoryImpl({required this.core, required this.logPathResolver});
 
-  final DonutCoreService singbox;
+  final DonutCoreService core;
   final LogPathResolver logPathResolver;
 
   @override
@@ -44,7 +44,7 @@ class LogRepositoryImpl with ExceptionHandler, InfraLogger implements LogReposit
 
   @override
   Stream<Either<LogFailure, List<LogEntity>>> watchLogs() {
-    return singbox
+    return core
         .watchLogs(logPathResolver.coreFile().path)
         .map((event) => event.map(LogParser.parseLogProto).toList())
         .handleExceptions((error, stackTrace) {
@@ -55,6 +55,6 @@ class LogRepositoryImpl with ExceptionHandler, InfraLogger implements LogReposit
 
   @override
   TaskEither<LogFailure, Unit> clearLogs() {
-    return exceptionHandler(() => singbox.clearLogs().mapLeft(LogFailure.unexpected).run(), LogFailure.unexpected);
+    return exceptionHandler(() => core.clearLogs().mapLeft(LogFailure.unexpected).run(), LogFailure.unexpected);
   }
 }

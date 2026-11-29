@@ -710,7 +710,7 @@
       "missingNotificationPermission": "Bildirim izni eksik",
       "core": "Çekirdek hatası"
     },
-    "singbox": {
+    "core": {
       "serviceNotRunning": "Servis çalışmıyor",
       "missingPrivilege": "Eksik yetki",
       "missingPrivilegeMsg": "VPN modu yönetici yetkisi gerektirir. Lütfen uygulamayı yönetici olarak yeniden başlatın veya servis modunu değiştirin.",

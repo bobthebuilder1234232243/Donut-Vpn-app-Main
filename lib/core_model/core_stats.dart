@@ -1,21 +1,21 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
-part 'singbox_stats.freezed.dart';
-part 'singbox_stats.g.dart';
+part 'core_stats.freezed.dart';
+part 'core_stats.g.dart';
 
 @freezed
-class SingboxStats with _$SingboxStats {
-  const SingboxStats._();
+class CoreStats with _$CoreStats {
+  const CoreStats._();
 
   @JsonSerializable(fieldRename: FieldRename.kebab)
-  const factory SingboxStats({
+  const factory CoreStats({
     required int connectionsIn,
     required int connectionsOut,
     required int uplink,
     required int downlink,
     required int uplinkTotal,
     required int downlinkTotal,
-  }) = _SingboxStats;
+  }) = _CoreStats;
 
-  factory SingboxStats.fromJson(Map<String, dynamic> json) => _$SingboxStatsFromJson(json);
+  factory CoreStats.fromJson(Map<String, dynamic> json) => _$CoreStatsFromJson(json);
 }

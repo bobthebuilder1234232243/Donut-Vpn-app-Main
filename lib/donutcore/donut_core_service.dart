@@ -16,10 +16,10 @@ import 'package:donutclub/donutcore/generated/v2/hcommon/common.pb.dart';
 import 'package:donutclub/donutcore/generated/v2/hcore/hcore.pb.dart';
 import 'package:donutclub/donutcore/generated/v2/hcore/hcore_service.pbgrpc.dart';
 import 'package:donutclub/donutcore/init_signal.dart';
-import 'package:donutclub/singbox/model/singbox_config_option.dart';
+import 'package:donutclub/core_model/core_config_option.dart';
 import 'package:donutclub/features/log/model/log_level.dart' as config_log_level;
-import 'package:donutclub/singbox/model/core_status.dart';
-import 'package:donutclub/singbox/model/warp_account.dart';
+import 'package:donutclub/core_model/core_status.dart';
+import 'package:donutclub/core_model/warp_account.dart';
 
 import 'package:donutclub/donutcore/core_interface/core_interface_wrapper_stub.dart'
     if (dart.library.io) 'package:donutclub/donutcore/core_interface/core_interface_wrapper.dart';
@@ -120,7 +120,7 @@ class DonutCoreService with InfraLogger {
     });
   }
 
-  TaskEither<String, Unit> changeOptions(SingboxConfigOption options) {
+  TaskEither<String, Unit> changeOptions(CoreConfigOption options) {
     return TaskEither(() async {
       loggy.debug("changing options");
       // latestOptions = options;
@@ -349,7 +349,7 @@ class DonutCoreService with InfraLogger {
   }
 
   //
-  // Stream<SingboxStatus> watchStatus() => _status;
+  // Stream<CoreStatus> watchStatus() => _status;
 
   ResponseStream<SystemInfo> watchStats() {
     loggy.debug("watching stats");
@@ -396,7 +396,7 @@ class DonutCoreService with InfraLogger {
 
   List<LogMessage> logBuffer = [];
 
-  // SingboxConfigOption? latestOptions;
+  // CoreConfigOption? latestOptions;
 
   Stream<List<LogMessage>> watchLogs(String path) async* {
     if (!core.isInitialized()) {
@@ -414,7 +414,7 @@ class DonutCoreService with InfraLogger {
     // Stream<List<String>> logStream(CoreClient coreClient) {
     //   return coreClient.logListener(Empty()).asBroadcastStream().map((event) => [event.message]).onErrorResume((error, stackTrace) {
     //     loggy.debug('Error in $coreClient: $error, retrying...');
-    //     final delay = (currentState == const SingboxStatus.stopped()) ? 5 : 1;
+    //     final delay = (currentState == const CoreStatus.stopped()) ? 5 : 1;
     //     return const Stream<List<String>>.empty().delay(Duration(seconds: delay)).concatWith([logStream(coreClient)]);
     //   });
     // }

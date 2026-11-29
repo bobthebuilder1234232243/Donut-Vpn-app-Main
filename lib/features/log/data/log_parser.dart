@@ -20,7 +20,7 @@ abstract class LogParser {
     return LogEntity(level: level, time: message.time.toDateTime(), message: message.message);
   }
 
-  static LogEntity parseSingbox(String log) {
+  static LogEntity parseCore(String log) {
     log = log.strip();
     DateTime? time;
     if (log.length > 25) {

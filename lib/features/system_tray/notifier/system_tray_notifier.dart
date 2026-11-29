@@ -10,7 +10,7 @@ import 'package:donutclub/features/settings/data/config_option_repository.dart';
 import 'package:donutclub/features/window/notifier/window_notifier.dart';
 import 'package:donutclub/gen/assets.gen.dart';
 import 'package:donutclub/donutcore/generated/v2/hcore/hcore.pb.dart';
-import 'package:donutclub/singbox/model/singbox_config_enum.dart';
+import 'package:donutclub/core_model/core_config_enum.dart';
 import 'package:donutclub/utils/utils.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:tray_manager/tray_manager.dart';

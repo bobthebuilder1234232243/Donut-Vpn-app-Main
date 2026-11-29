@@ -9,14 +9,14 @@ import 'package:donutclub/features/profile/data/profile_path_resolver.dart';
 import 'package:donutclub/features/profile/model/profile_entity.dart';
 import 'package:donutclub/features/settings/data/config_option_repository.dart';
 import 'package:donutclub/donutcore/donut_core_service.dart';
-import 'package:donutclub/singbox/model/core_status.dart';
-import 'package:donutclub/singbox/model/singbox_config_option.dart';
+import 'package:donutclub/core_model/core_status.dart';
+import 'package:donutclub/core_model/core_config_option.dart';
 import 'package:donutclub/utils/utils.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:meta/meta.dart';
 
 abstract interface class ConnectionRepository {
-  SingboxConfigOption? get configOptionsSnapshot;
+  CoreConfigOption? get configOptionsSnapshot;
 
   TaskEither<ConnectionFailure, Unit> setup();
   Stream<ConnectionStatus> watchConnectionStatus();
@@ -29,7 +29,7 @@ class ConnectionRepositoryImpl with ExceptionHandler, InfraLogger implements Con
   ConnectionRepositoryImpl({
     required this.ref,
     required this.directories,
-    required this.singbox,
+    required this.core,
     required this.configOptionRepository,
     required this.profilePathResolver,
   });
@@ -37,14 +37,14 @@ class ConnectionRepositoryImpl with ExceptionHandler, InfraLogger implements Con
   final Ref ref;
 
   final Directories directories;
-  final DonutCoreService singbox;
+  final DonutCoreService core;
 
   final ConfigOptionRepository configOptionRepository;
   final ProfilePathResolver profilePathResolver;
 
-  SingboxConfigOption? _configOptionsSnapshot;
+  CoreConfigOption? _configOptionsSnapshot;
   @override
-  SingboxConfigOption? get configOptionsSnapshot => _configOptionsSnapshot;
+  CoreConfigOption? get configOptionsSnapshot => _configOptionsSnapshot;
 
   bool _initialized = false;
 
@@ -52,9 +52,9 @@ class ConnectionRepositoryImpl with ExceptionHandler, InfraLogger implements Con
   TaskEither<ConnectionFailure, Unit> setup() {
     if (_initialized) return TaskEither.of(unit);
     return exceptionHandler(() {
-      loggy.debug("setting up singbox");
+      loggy.debug("setting up core");
 
-      return singbox
+      return core
           .setup()
           .map((r) {
             _initialized = true;
@@ -67,7 +67,7 @@ class ConnectionRepositoryImpl with ExceptionHandler, InfraLogger implements Con
 
   @override
   Stream<ConnectionStatus> watchConnectionStatus() {
-    return singbox.watchStatus().map(
+    return core.watchStatus().map(
       (event) => switch (event) {
         CoreStopped() => Disconnected(event.getCoreAlert()),
         CoreStarting() => const Connecting(),
@@ -80,18 +80,18 @@ class ConnectionRepositoryImpl with ExceptionHandler, InfraLogger implements Con
   @override
   TaskEither<ConnectionFailure, Unit> connect(ProfileEntity activeProfile, bool disableMemoryLimit) => setup().flatMap(
     (_) => applyConfigOption(activeProfile).flatMap(
-      (_) => singbox.start(profilePathResolver.file(activeProfile.id).path, activeProfile.name, disableMemoryLimit),
+      (_) => core.start(profilePathResolver.file(activeProfile.id).path, activeProfile.name, disableMemoryLimit),
       // .mapLeft(UnexpectedConnectionFailure.new),
     ),
   );
 
   @override
-  TaskEither<ConnectionFailure, Unit> disconnect() => singbox.stop().mapLeft(UnexpectedConnectionFailure.new);
+  TaskEither<ConnectionFailure, Unit> disconnect() => core.stop().mapLeft(UnexpectedConnectionFailure.new);
 
   @override
   TaskEither<ConnectionFailure, Unit> reconnect(ProfileEntity activeProfile, bool disableMemoryLimit) =>
       applyConfigOption(activeProfile).flatMap(
-        (_) => singbox
+        (_) => core
             .restart(profilePathResolver.file(activeProfile.id).path, activeProfile.name, disableMemoryLimit)
             .mapLeft(UnexpectedConnectionFailure.new),
       );
@@ -130,7 +130,7 @@ class ConnectionRepositoryImpl with ExceptionHandler, InfraLogger implements Con
               }
 
               _configOptionsSnapshot = overridedOptions;
-              await singbox.changeOptions(overridedOptions).run();
+              await core.changeOptions(overridedOptions).run();
               return unit;
             }, (err, st) => err is ConnectionFailure ? err : ConnectionFailure.unexpected(err, st)),
           );

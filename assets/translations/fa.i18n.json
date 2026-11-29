@@ -710,7 +710,7 @@
       "missingNotificationPermission": "مجوز اعلان وجود ندارد",
       "core": "خطای هسته"
     },
-    "singbox": {
+    "core": {
       "serviceNotRunning": "سرویس در حال اجرا نیست",
       "missingPrivilege": "دسترسی وجود ندارد",
       "missingPrivilegeMsg": "حالت VPN به دسترسی ادمین نیاز دارد. یا برنامه را به عنوان ادمین مجدداً راه‌اندازی کنید یا حالت سرویس را تغییر دهید.",
