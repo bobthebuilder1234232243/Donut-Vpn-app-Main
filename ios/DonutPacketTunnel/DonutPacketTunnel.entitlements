@@ -12,7 +12,7 @@
     </array>
     <key>com.apple.security.application-groups</key>
     <array>
-        <string>group.$(BASE_BUNDLE_IDENTIFIER)</string>
+        <string>group.apple.donutvpn.com</string>
     </array>
     <key>keychain-access-groups</key>
     <array>

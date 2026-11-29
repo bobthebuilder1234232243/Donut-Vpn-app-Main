@@ -57,6 +57,12 @@ class BoxService(
     companion object {
         private const val TAG = "A/BoxService"
 
+        /** How long the Go core gets to release its session before teardown moves on. */
+        private const val CORE_CLOSE_TIMEOUT_MS = 4_000L
+
+        /** Time the OS needs to release the tun interface after its fd is closed. */
+        private const val TEARDOWN_SETTLE_MS = 500L
+
         private var initializeOnce = false
         private lateinit var workingDir: File
         private fun initialize() {
@@ -238,7 +244,9 @@ class BoxService(
 //        }
         Mobile.stop()
 //        boxService = null
-        
+        // The interface must be released before the core re-establishes it.
+        delay(TEARDOWN_SETTLE_MS)
+
             startService()
         
     }
@@ -279,6 +287,8 @@ class BoxService(
         // the tun fd, the core on 17079 and this instance all stayed alive and
         // the UI kept reporting createService.
         stopJob = GlobalScope.launch(Dispatchers.IO) {
+            val teardownStartedAt = System.currentTimeMillis()
+            Log.d(TAG, "teardown started, status: ${status.value}")
             try {
                 if (receiverRegistered) {
                     runCatching { service.unregisterReceiver(receiver) }
@@ -294,6 +304,8 @@ class BoxService(
                     stopServiceInstance()
                 }
                 runCatching { notification.close() }
+                Log.d(TAG, "Teardown complete, status: ${status.value}")
+                Log.d(TAG, "teardown took ${System.currentTimeMillis() - teardownStartedAt}ms")
             }
         }
     }
@@ -309,6 +321,10 @@ class BoxService(
         DefaultNetworkMonitor.stop()
         Settings.startedByUser = false
         stopCore()
+        // establish() on an interface the OS has not finished tearing down fails,
+        // and the core reports that as `createService` on the next connect.
+        delay(TEARDOWN_SETTLE_MS)
+        Log.d(TAG, "tun released, core closed, settled ${TEARDOWN_SETTLE_MS}ms")
     }
 
     /** Closes the tun fd held by this session; VpnService releases the interface. */
@@ -319,9 +335,24 @@ class BoxService(
 
     /** Stops the Go core. A throw must never abort the teardown (it did before). */
     private suspend fun stopCore() {
-        withContext(Dispatchers.Main) {
+        val startedAt = System.currentTimeMillis()
+        // Mobile.close(4L) is a blocking Go call: on the main thread it could ANR,
+        // and if it never returns the old core keeps 17079 bound and every later
+        // Mobile.setup fails with `createService`. Run it on its own thread so the
+        // teardown can time it out and still reach stopSelf().
+        val worker = Thread({
             runCatching { Mobile.close(4L) }
                 .onFailure { Log.w(TAG, "Mobile.close failed", it) }
+        }, "donut-core-close")
+        worker.isDaemon = true
+        worker.start()
+        withContext(Dispatchers.IO) {
+            worker.join(CORE_CLOSE_TIMEOUT_MS)
+        }
+        if (worker.isAlive) {
+            Log.e(TAG, "Mobile.close(4L) did not return within ${CORE_CLOSE_TIMEOUT_MS}ms; abandoning it so teardown can finish")
+        } else {
+            Log.d(TAG, "Mobile.close(4L) returned in ${System.currentTimeMillis() - startedAt}ms")
         }
     }
 
@@ -343,6 +374,9 @@ class BoxService(
         // core, otherwise every later connect dies with CREATE_SERVICE.
         closeTunnel()
         stopCore()
+        // A failed start may already have established the tun: same settle time,
+        // otherwise the retry hits the interface the OS is still releasing.
+        delay(TEARDOWN_SETTLE_MS)
         withContext(Dispatchers.Main) {
             if (receiverRegistered) {
                 service.unregisterReceiver(receiver)
@@ -353,6 +387,7 @@ class BoxService(
                 callback.onServiceAlert(type.ordinal, message)
             }
             status.value = Status.Stopped
+            Log.d(TAG, "Teardown complete, status: ${status.value} (alert: $type)")
         }
     }
 

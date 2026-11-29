@@ -8,7 +8,7 @@
 import Foundation
 
 class Engine {
-    static func setupConfig(config: String, mtu: Int = 9000) -> String? {
+    static func setupConfig(config: String, mtu: Int = 1280) -> String? {
         NSLog("H?B1")
         guard
             let config = config.data(using: .utf8),

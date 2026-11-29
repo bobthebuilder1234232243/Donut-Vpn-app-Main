@@ -43,7 +43,16 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
         
         let settings = NEPacketTunnelNetworkSettings(tunnelRemoteAddress: "::1")
         if options.getAutoRoute() {
-            settings.mtu = NSNumber(value: options.getMTU())
+            // iOS refuses a tunnel MTU above the utun maximum: a 9000-byte value
+            // makes nesessionmanager fail with "failed to set the MTU to 9000" and
+            // the tunnel never comes up. Clamp to the IPv6-safe value instead of
+            // letting a stale 9000 default (config_option_repository) kill the start.
+            let configuredMTU = options.getMTU()
+            let mtu = (configuredMTU in 1280...1500) ? configuredMTU : 1280
+            if mtu != configuredMTU {
+                NSLog("[DonutVPN] clamping tunnel MTU %d to %d (iOS limit)", configuredMTU, mtu)
+            }
+            settings.mtu = NSNumber(value: mtu)
 
                        let dnsServer = try options.getDNSServerAddress()
             let dnsServerAddress = dnsServer.next()

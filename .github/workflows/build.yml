@@ -473,6 +473,9 @@ jobs:
           test -s ios/DonutPacketTunnel/DonutPacketTunnel.entitlements || (echo "FAIL: DonutPacketTunnel.entitlements missing" && exit 1)
           test -s ios/Runner/Assets.xcassets/AppIcon.appiconset/Contents.json || (echo "FAIL: AppIcon catalog missing" && exit 1)
           grep -q "com.apple.developer.networking.networkextension" ios/Runner/Runner.entitlements || (echo "FAIL: networkextension entitlement missing from Runner.entitlements" && exit 1)
+          grep -q "group.apple.donutvpn.com" ios/Runner/Runner.entitlements || (echo "FAIL: App Group missing from Runner.entitlements" && exit 1)
+          grep -q "group.apple.donutvpn.com" ios/DonutPacketTunnel/DonutPacketTunnel.entitlements || (echo "FAIL: App Group missing from the tunnel entitlements" && exit 1)
+          grep -q "com.apple.developer.networking.networkextension" ios/DonutPacketTunnel/DonutPacketTunnel.entitlements || (echo "FAIL: networkextension entitlement missing from the tunnel entitlements" && exit 1)
           grep -q "packet-tunnel-provider" ios/DonutPacketTunnel/DonutPacketTunnel.entitlements || (echo "FAIL: packet-tunnel-provider entitlement missing from the tunnel entitlements" && exit 1)
           grep -q "CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements" ios/Runner.xcodeproj/project.pbxproj || (echo "FAIL: Runner target does not reference Runner.entitlements" && exit 1)
           grep -q "CODE_SIGN_ENTITLEMENTS = DonutPacketTunnel/DonutPacketTunnel.entitlements" ios/Runner.xcodeproj/project.pbxproj || (echo "FAIL: tunnel target does not reference its entitlements" && exit 1)
@@ -514,6 +517,8 @@ jobs:
           # Verify entitlements are baked in
           codesign -d --entitlements - "$APP" | grep -q "com.apple.developer.networking.networkextension" || (echo "FAIL: networkextension entitlement missing" && exit 1)
           codesign -d --entitlements - "$APPEX" | grep -q "com.apple.developer.networking.networkextension" || (echo "FAIL: appex networkextension entitlement missing" && exit 1)
+          codesign -d --entitlements :- "$APP" | grep -q "group.apple.donutvpn.com" || (echo "FAIL: App Group entitlement missing from the app signature" && exit 1)
+          codesign -d --entitlements :- "$APPEX" | grep -q "group.apple.donutvpn.com" || (echo "FAIL: App Group entitlement missing from the appex signature" && exit 1)
 
           echo "OK: VPN + App Group entitlements embedded via ad-hoc signature"
 

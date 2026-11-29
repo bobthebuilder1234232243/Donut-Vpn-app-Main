@@ -38,6 +38,7 @@ class VPNService : VpnService(), PlatformInterfaceWrapper {
             if (descriptor != null) {
                 runCatching { descriptor.close() }
                     .onFailure { Log.w(TAG, "closing tun descriptor failed", it) }
+                Log.d(TAG, "tun descriptor closed")
             }
         }
 
@@ -112,6 +113,7 @@ class VPNService : VpnService(), PlatformInterfaceWrapper {
     fun releaseTunnel() {
         closeTunnel()
         if (instance === this) instance = null
+        Log.d(TAG, "releasing tunnel and calling stopSelf()")
         stopSelf()
     }
 
@@ -301,6 +303,7 @@ class VPNService : VpnService(), PlatformInterfaceWrapper {
         // Keep the descriptor so stop/cleanup can always release the interface.
         tunnelDescriptor = pfd
         service.fileDescriptor = pfd
+        Log.d(TAG, "tunnel established, mtu: ${options.mtu}, fd: ${pfd.fd}")
         return pfd.fd
     }
 

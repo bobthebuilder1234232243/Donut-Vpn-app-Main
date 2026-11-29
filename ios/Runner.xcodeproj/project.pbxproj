@@ -764,7 +764,7 @@
 					"-framework",
 					"CoreTelephony",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "$(BASE_BUNDLE_IDENTIFIER).DonutPacketTunnel";
+				PRODUCT_BUNDLE_IDENTIFIER = "apple.donutvpn.com.DonutPacketTunnel";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -822,7 +822,7 @@
 					"-framework",
 					"CoreTelephony",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "$(BASE_BUNDLE_IDENTIFIER).DonutPacketTunnel";
+				PRODUCT_BUNDLE_IDENTIFIER = "apple.donutvpn.com.DonutPacketTunnel";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -878,7 +878,7 @@
 					"-framework",
 					"CoreTelephony",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "$(BASE_BUNDLE_IDENTIFIER).DonutPacketTunnel";
+				PRODUCT_BUNDLE_IDENTIFIER = "apple.donutvpn.com.DonutPacketTunnel";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -988,7 +988,7 @@
 					"-framework",
 					"CoreTelephony",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "$(BASE_BUNDLE_IDENTIFIER)";
+				PRODUCT_BUNDLE_IDENTIFIER = "apple.donutvpn.com";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
@@ -1215,7 +1215,7 @@
 					"-framework",
 					"CoreTelephony",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "$(BASE_BUNDLE_IDENTIFIER)";
+				PRODUCT_BUNDLE_IDENTIFIER = "apple.donutvpn.com";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
@@ -1267,7 +1267,7 @@
 					"-framework",
 					"CoreTelephony",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "$(BASE_BUNDLE_IDENTIFIER)";
+				PRODUCT_BUNDLE_IDENTIFIER = "apple.donutvpn.com";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
